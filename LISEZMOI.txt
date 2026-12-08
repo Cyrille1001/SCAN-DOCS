@@ -1,0 +1,117 @@
+SCAN-DATA — PROCÉDURE DE CONNEXION À SUPABASE
+=============================================
+
+Contenu du projet
+-----------------
+index.html              Page principale
+css/style.css           Styles
+lib/                    Bibliothèques locales (Supabase, PDF.js, Tesseract + langues
+                        français/anglais) : aucune dépendance à un CDN
+js/config.js            CONFIGURATION (URL + clé Supabase)  <-- à modifier
+js/supabase.js          Connexion, authentification, base, stockage
+js/ocr.js               Lecture des images et PDF (Tesseract.js + PDF.js)
+js/extraction.js        Règles de reconnaissance des champs
+js/app.js               Logique de l'application
+supabase-schema.sql     Script SQL à exécuter dans Supabase
+assets/logo.png         Logo
+
+
+ÉTAPE 1 — Créer le projet Supabase
+----------------------------------
+1. Allez sur https://supabase.com et connectez-vous.
+2. Cliquez sur "New project".
+3. Choisissez un nom (ex. scan-data), un mot de passe de base de données
+   (notez-le) et la région la plus proche.
+4. Attendez la fin de la création (1 à 2 minutes).
+
+
+ÉTAPE 2 — Créer la table et le stockage
+---------------------------------------
+1. Dans le menu de gauche, ouvrez "SQL Editor" puis "New query".
+2. Ouvrez le fichier supabase-schema.sql, copiez tout son contenu et
+   collez-le dans l'éditeur.
+3. Cliquez sur "Run".
+4. Vérifiez : "Table Editor" doit afficher la table "scans", et
+   "Storage" doit afficher le bucket privé "scans".
+
+Ce script active aussi la sécurité (RLS) : chaque utilisateur ne voit et
+ne modifie que ses propres documents et fichiers.
+
+
+ÉTAPE 3 — Récupérer l'URL et la clé
+-----------------------------------
+1. Ouvrez "Project Settings" (roue dentée) puis "API".
+2. Copiez "Project URL"  (ex. https://abcdefgh.supabase.co).
+3. Copiez la clé "anon public".
+   ATTENTION : n'utilisez JAMAIS la clé "service_role" dans l'application.
+
+
+ÉTAPE 4 — Renseigner js/config.js
+---------------------------------
+Ouvrez js/config.js et remplacez :
+
+  SUPABASE_URL: 'https://VOTRE-PROJET.supabase.co'   -> votre Project URL
+  SUPABASE_KEY: 'VOTRE_CLE_ANON_PUBLIQUE'            -> votre clé anon public
+
+Gardez BUCKET: 'scans' sauf si vous avez changé le nom du bucket.
+MAX_PAGES (50 par défaut) : nombre maximum de pages lues par PDF. Plus il est
+élevé, plus la lecture est longue (environ 5 à 15 secondes par page).
+
+
+ÉTAPE 5 — Configurer l'authentification
+---------------------------------------
+1. "Authentication" > "Providers" : vérifiez que "Email" est activé.
+2. Pour tester rapidement, vous pouvez désactiver "Confirm email"
+   (Authentication > Sign In / Providers > Email). Sinon, chaque nouvel
+   utilisateur devra cliquer sur le lien reçu par email.
+3. "Authentication" > "URL Configuration" : indiquez l'adresse où
+   l'application est hébergée (ex. http://localhost:5500 en local).
+4. Les comptes se créent depuis l'application ("Créer un compte") ou
+   directement dans "Authentication" > "Users" > "Add user".
+
+
+ÉTAPE 6 — Lancer l'application
+------------------------------
+Ne double-cliquez pas sur index.html : utilisez un petit serveur local.
+- VS Code : extension "Live Server" > clic droit sur index.html >
+  "Open with Live Server".
+- Ou, avec Python installé :  python -m http.server 5500
+  puis ouvrez http://localhost:5500
+
+Pour la mise en ligne : Netlify, Vercel, GitHub Pages ou Cloudflare Pages
+(glisser-déposer du dossier SCAN-DATA). Pensez alors à ajouter l'adresse
+du site dans Authentication > URL Configuration.
+
+
+UTILISATION
+-----------
+1. Connexion avec votre email et mot de passe.
+2. Choisir le type : Bulletin de pesée SITAPA ou Ticket de pesée SICOSAP.
+3. Déposer un fichier JPG, JPEG, PNG ou PDF.
+4. Attendre la lecture, vérifier les champs (les champs jaunes n'ont pas
+   été trouvés), corriger si besoin.
+5. Cliquer sur "Enregistrer".
+6. Le tableau en bas permet de voir le fichier, le supprimer, ou
+   d'exporter tout en CSV (lisible dans Excel).
+
+
+EN CAS DE PROBLÈME
+------------------
+- Bandeau "Renseignez l'URL et la clé Supabase" : config.js non modifié.
+- "Invalid API key" : mauvaise clé copiée (prenez la clé anon public).
+- "new row violates row-level security policy" : le script SQL n'a pas été
+  exécuté en entier, ou l'utilisateur n'est pas connecté.
+- "permission denied for table scans" : les droits de la table manquent.
+  Exécutez dans SQL Editor :
+    grant usage on schema public to authenticated;
+    grant select, insert, update, delete on public.scans to authenticated;
+  Puis déconnectez-vous et reconnectez-vous dans l'application.
+- "Bucket not found" : le bucket "scans" n'existe pas (relancez l'étape 2).
+- Email de confirmation jamais reçu : désactivez "Confirm email" pour les
+  tests, ou ajoutez l'utilisateur manuellement dans Authentication > Users.
+- Champs mal reconnus : adaptez les motifs dans js/extraction.js aux
+  libellés exacts de vos documents (ou envoyez-moi un exemple).
+- Scan flou : une photo nette, bien droite et bien éclairée (ou un PDF à
+  300 dpi) améliore beaucoup la lecture.
+- Erreur "violates check constraint scans_doc_type_check" : exécutez la
+  migration en commentaire à la fin de supabase-schema.sql.
