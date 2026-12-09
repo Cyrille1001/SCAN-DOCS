@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCAN-DATA</title>
+<script>window.__echecs=[];addEventListener("error",function(e){if(e.target&&e.target.getAttribute&&e.target.getAttribute("src"))__echecs.push(e.target.getAttribute("src"))},true);</script>
+<link rel="stylesheet" href="css/style.css?v=6">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v6</small></span></div>
+  <div id="userbox" hidden><span id="useremail"></span><button id="btnOut" class="ghost">Se déconnecter</button></div>
+</header>
+
+<main>
+  <p id="boot" class="hint">Chargement de l’application…</p>
+  <p id="cfgWarn" class="alert" hidden>Renseignez l’URL et la clé Supabase dans <code>js/config.js</code>.</p>
+
+  <section id="auth" hidden>
+    <h1>Connexion</h1>
+    <div class="card narrow">
+      <label>Email<input id="email" type="email" autocomplete="username"></label>
+      <label>Mot de passe<input id="pwd" type="password" autocomplete="current-password" minlength="6"></label>
+      <div class="row"><button id="btnIn">Se connecter</button><button id="btnUp" class="ghost">Créer un compte</button></div>
+      <p id="authMsg" class="msg" role="status"></p>
+    </div>
+  </section>
+
+  <section id="app" hidden>
+    <div class="grid">
+      <div class="card">
+        <label>Type de document
+          <select id="docType">
+            <option value="bulletin_sitapa">Bulletin de pesée SITAPA</option>
+            <option value="ticket_sicosap">Ticket de pesée SICOSAP</option>
+          </select>
+        </label>
+        <div id="drop" tabindex="0">
+          <p><strong>Déposez un fichier ici</strong> ou cliquez pour choisir</p>
+          <p class="hint">JPG, JPEG, PNG ou PDF</p>
+          <input id="file" type="file" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" hidden>
+        </div>
+        <progress id="prog" max="1" value="0" hidden></progress>
+        <p id="status" class="msg" role="status"></p>
+        <img id="preview" alt="Aperçu du document" hidden>
+      </div>
+
+      <div class="card">
+        <h2>Données lues</h2>
+        <p class="hint">Les champs vides n’ont pas été trouvés : complétez-les avant d’enregistrer.</p>
+        <div id="fields" class="fields"></div>
+        <div class="row"><button id="btnSave" disabled>Enregistrer</button><button id="btnReset" class="ghost">Effacer</button></div>
+        <details><summary>Texte brut lu par l’OCR</summary><pre id="raw"></pre></details>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between"><h2>Documents enregistrés</h2><button id="btnCsv" class="ghost">Exporter en CSV</button></div>
+      <div class="scroll"><table id="list"><thead><tr><th>Date CNT</th><th>Type</th><th>Connaissement</th><th>Fournisseur</th><th>Poids net payé</th><th></th></tr></thead><tbody></tbody></table></div>
+      <p id="empty" class="hint" hidden>Aucun document enregistré. Importez un scan pour commencer.</p>
+    </div>
+  </section>
+</main>
+
+<script src="lib/supabase.js?v=6"></script>
+<script src="lib/pdf.min.js?v=6"></script>
+<script src="lib/tesseract.min.js?v=6"></script>
+<script src="js/config.js?v=6"></script>
+<script src="js/supabase.js?v=6"></script>
+<script src="js/extraction.js?v=6"></script>
+<script src="js/ocr.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
+</body>
+</html>
