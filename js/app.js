@@ -121,12 +121,13 @@ function manquants() {
   if (typeof DB === 'undefined') m.push('js/supabase.js (non exécuté)');
   if (typeof Extract === 'undefined') m.push('js/extraction.js (non exécuté)');
   if (typeof OCR === 'undefined') m.push('js/ocr.js (non exécuté)');
+  (window.__erreurs || []).forEach(x => m.push('ERREUR ' + x));
   return [...new Set(m)];
 }
 
 (async () => {
   const m = manquants();
-  if (m.length) { fatal('Fichiers à vérifier : ' + m.join(' ; ') + '. Remplacez tout le dossier par le dernier zip.'); return; }
+  if (m.length) { fatal('Fichiers à vérifier : ' + m.join(' ; ') + '. Si « ERREUR » est indiqué, corrigez la ligne citée.'); return; }
   if (!DB.ready()) { fatal(DB.error()); show('#auth', false); return; }
   DB.onAuth(setUser);
   let u = null;
