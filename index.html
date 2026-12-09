@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCAN-DATA</title>
-<script>window.__echecs=[];addEventListener("error",function(e){if(e.target&&e.target.getAttribute&&e.target.getAttribute("src"))__echecs.push(e.target.getAttribute("src"))},true);</script>
-<link rel="stylesheet" href="css/style.css?v=6">
+<script>window.__echecs=[];window.__erreurs=[];addEventListener("error",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("src"))__echecs.push(t.getAttribute("src"));else if(e.filename)__erreurs.push(e.filename.split("?")[0].split("/").slice(-2).join("/")+" ligne "+e.lineno+" : "+e.message)},true);</script>
+<link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v6</small></span></div>
+  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v7</small></span></div>
   <div id="userbox" hidden><span id="useremail"></span><button id="btnOut" class="ghost">Se déconnecter</button></div>
 </header>
 
@@ -63,13 +63,13 @@
   </section>
 </main>
 
-<script src="lib/supabase.js?v=6"></script>
-<script src="lib/pdf.min.js?v=6"></script>
-<script src="lib/tesseract.min.js?v=6"></script>
-<script src="js/config.js?v=6"></script>
-<script src="js/supabase.js?v=6"></script>
-<script src="js/extraction.js?v=6"></script>
-<script src="js/ocr.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="lib/supabase.js?v=7"></script>
+<script src="lib/pdf.min.js?v=7"></script>
+<script src="lib/tesseract.min.js?v=7"></script>
+<script src="js/config.js?v=7"></script>
+<script src="js/supabase.js?v=7"></script>
+<script src="js/extraction.js?v=7"></script>
+<script src="js/ocr.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>
