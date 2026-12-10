@@ -17,8 +17,12 @@ async function auth(kind) {
   } catch (e) { say($('#authMsg'), e.message, true); }
 }
 
+let lastId;   // évite de recharger deux fois pour le même utilisateur
 async function setUser(u) {
-  user = u;
+  show('#boot', false);
+  const id = u ? u.id : null;
+  if (id === lastId) return;
+  lastId = id; user = u;
   show('#auth', !u); show('#app', !!u); show('#userbox', !!u);
   $('#useremail').textContent = u ? u.email : '';
   if (u) { renderFields(); await loadList(); }
@@ -135,4 +139,4 @@ function manquants() {
   await setUser(u);
   show('#boot', false);
 })();
-setTimeout(() => { if (!$('#boot').hidden) fatal('L’application ne démarre pas. Ouvrez-la via http://localhost (Live Server) et non en double-cliquant sur index.html, puis regardez F12 > Console.'); }, 6000);
+setTimeout(() => { if (!$('#boot').hidden) fatal('Le démarrage est bloqué. Faites Ctrl+F5. Si cela persiste, appuyez sur F12, onglet Console, et envoyez une capture.'); }, 6000);

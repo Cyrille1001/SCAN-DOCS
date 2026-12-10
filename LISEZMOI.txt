@@ -115,3 +115,14 @@ EN CAS DE PROBLÈME
   300 dpi) améliore beaucoup la lecture.
 - Erreur "violates check constraint scans_doc_type_check" : exécutez la
   migration en commentaire à la fin de supabase-schema.sql.
+
+MISE EN LIGNE SUR GITHUB PAGES
+------------------------------
+- Envoyez TOUT le dossier dans le dépôt, y compris lib/ et js/config.js.
+- Après chaque mise à jour, attendez 1 à 2 minutes puis faites Ctrl+F5.
+- Dans Supabase > Authentication > URL Configuration, mettez l'adresse du
+  site (ex. https://votre-nom.github.io/scan-data/) dans "Site URL" et
+  dans "Redirect URLs".
+- La clé "anon public" visible dans config.js est normale : elle est
+  publique par conception. Ce sont les règles RLS du script SQL qui
+  protègent les données. Ne mettez JAMAIS la clé "service_role".

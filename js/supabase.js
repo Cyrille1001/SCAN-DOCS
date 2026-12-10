@@ -20,7 +20,8 @@ const DB = (() => {
   return {
     ready: () => !!sb,
     error: () => err,
-    onAuth: cb => sb.auth.onAuthStateChange((_e, s) => cb(s?.user || null)),
+    // setTimeout : évite le blocage (deadlock) quand on appelle Supabase depuis ce rappel
+    onAuth: cb => sb.auth.onAuthStateChange((_e, s) => setTimeout(() => cb(s?.user || null), 0)),
     user: async () => (await sb.auth.getSession()).data.session?.user || null,
     signIn: (email, password) => sb.auth.signInWithPassword({ email, password }).then(chk),
     signUp: (email, password) => sb.auth.signUp({ email, password }).then(chk),
