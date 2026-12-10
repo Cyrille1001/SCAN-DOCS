@@ -126,3 +126,12 @@ MISE EN LIGNE SUR GITHUB PAGES
 - La clé "anon public" visible dans config.js est normale : elle est
   publique par conception. Ce sont les règles RLS du script SQL qui
   protègent les données. Ne mettez JAMAIS la clé "service_role".
+
+PDF DE PLUSIEURS PAGES
+----------------------
+Si le PDF contient plusieurs bulletins/tickets (un par page), laissez cochée
+l'option "Une page = un document". Un tableau s'affiche avec une ligne par
+page : décochez les pages à ignorer (couverture, page vide), corrigez les
+champs en jaune, puis "Enregistrer" crée un enregistrement par page cochée.
+Décochez l'option pour traiter tout le PDF comme un seul document.
+Le bouton "Voir" ouvre le PDF directement à la bonne page.

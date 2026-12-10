@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCAN-DATA</title>
 <script>window.__echecs=[];window.__erreurs=[];addEventListener("error",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("src"))__echecs.push(t.getAttribute("src"));else if(e.filename)__erreurs.push(e.filename.split("?")[0].split("/").slice(-2).join("/")+" ligne "+e.lineno+" : "+e.message)},true);</script>
-<link rel="stylesheet" href="css/style.css?v=8">
+<link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v8</small></span></div>
+  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v9</small></span></div>
   <div id="userbox" hidden><span id="useremail"></span><button id="btnOut" class="ghost">Se déconnecter</button></div>
 </header>
 
@@ -36,6 +36,7 @@
             <option value="ticket_sicosap">Ticket de pesée SICOSAP</option>
           </select>
         </label>
+        <label id="multiOpt" class="chk" hidden><input type="checkbox" id="multi" checked> Une page = un document (PDF contenant plusieurs bulletins ou tickets)</label>
         <div id="drop" tabindex="0">
           <p><strong>Déposez un fichier ici</strong> ou cliquez pour choisir</p>
           <p class="hint">JPG, JPEG, PNG ou PDF</p>
@@ -50,6 +51,7 @@
         <h2>Données lues</h2>
         <p class="hint">Les champs vides n’ont pas été trouvés : complétez-les avant d’enregistrer.</p>
         <div id="fields" class="fields"></div>
+        <div id="multiBox" class="scroll" hidden><table id="multiTbl"><thead></thead><tbody></tbody></table></div>
         <div class="row"><button id="btnSave" disabled>Enregistrer</button><button id="btnReset" class="ghost">Effacer</button></div>
         <details><summary>Texte brut lu par l’OCR</summary><pre id="raw"></pre></details>
       </div>
@@ -57,19 +59,19 @@
 
     <div class="card">
       <div class="row between"><h2>Documents enregistrés</h2><button id="btnCsv" class="ghost">Exporter en CSV</button></div>
-      <div class="scroll"><table id="list"><thead><tr><th>Date CNT</th><th>Type</th><th>Connaissement</th><th>Fournisseur</th><th>Poids net payé</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="scroll"><table id="list"><thead><tr><th>Date CNT</th><th>Type</th><th>Page</th><th>Connaissement</th><th>Fournisseur</th><th>Poids net payé</th><th></th></tr></thead><tbody></tbody></table></div>
       <p id="empty" class="hint" hidden>Aucun document enregistré. Importez un scan pour commencer.</p>
     </div>
   </section>
 </main>
 
-<script src="lib/supabase.js?v=8"></script>
-<script src="lib/pdf.min.js?v=8"></script>
-<script src="lib/tesseract.min.js?v=8"></script>
-<script src="js/config.js?v=8"></script>
-<script src="js/supabase.js?v=8"></script>
-<script src="js/extraction.js?v=8"></script>
-<script src="js/ocr.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="lib/supabase.js?v=9"></script>
+<script src="lib/pdf.min.js?v=9"></script>
+<script src="lib/tesseract.min.js?v=9"></script>
+<script src="js/config.js?v=9"></script>
+<script src="js/supabase.js?v=9"></script>
+<script src="js/extraction.js?v=9"></script>
+<script src="js/ocr.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>
