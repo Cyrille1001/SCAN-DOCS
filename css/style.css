@@ -36,3 +36,4 @@ label.chk{display:flex;align-items:center;gap:8px;color:var(--ink);margin:0 0 12
 label.chk input,#multiTbl input[type=checkbox]{display:inline-block;width:auto;margin:0}
 #multiTbl input:not([type=checkbox]){min-width:120px;margin:0;padding:5px 6px;font-size:13px}
 #multiTbl th{font-size:12px}
+.wizinfo{font-weight:600;margin:0 0 6px}#wiz progress{margin:0 0 14px}

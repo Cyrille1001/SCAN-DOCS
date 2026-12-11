@@ -1,42 +1,51 @@
-if (typeof pdfjsLib !== 'undefined') pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js?v=9';
+if (typeof pdfjsLib !== 'undefined') pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js?v=10';
 const MAX_PAGES = (typeof CONFIG !== 'undefined' && CONFIG.MAX_PAGES) || 50;
 
 const OCR = {
   accepted: f => /\.(jpe?g|png|pdf)$/i.test(f.name),
 
-  // Retourne { text, pages, preview, total, read } ; onProgress(0..1, message)
-  // Les pages sont lues une par une (un seul moteur OCR réutilisé) pour limiter la mémoire.
-  async run(file, onProgress = () => {}) {
-    let pdf = null, total = 1, preview = null;
+  // Ouvre un fichier et lance la lecture des pages EN ARRIÈRE-PLAN, une par une.
+  // Retourne une session : { total, read, text(i), all(), preview(n), ready[], cancel() }
+  // La page 1 est disponible dès qu'elle est lue ; les suivantes se lisent pendant la saisie.
+  async open(file, onDone = () => {}) {
+    let pdf = null, total = 1;
     if (/\.pdf$/i.test(file.name)) {
-      onProgress(0, 'Lecture du PDF…');
       pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
       total = pdf.numPages;
-    } else preview = URL.createObjectURL(file);
+    }
     const read = Math.min(total, MAX_PAGES);
-    let cur = 0;
-    const worker = await Tesseract.createWorker('fra+eng', 1, {
-      workerPath: 'lib/worker.min.js', corePath: 'lib/core', langPath: 'lib/lang',   // tout est local : fonctionne sans CDN
-      logger: m => { if (m.status === 'recognizing text') onProgress((cur + m.progress) / read, `Lecture de la page ${cur + 1}/${read}…`); }
-    });
-    let text = '';
-    const pages = [];
-    try {
-      for (cur = 0; cur < read; cur++) {
-        let src = file;
-        if (pdf) {
-          const page = await pdf.getPage(cur + 1);
-          const vp = page.getViewport({ scale: 2.2 });
-          src = document.createElement('canvas');
-          src.width = vp.width; src.height = vp.height;
-          await page.render({ canvasContext: src.getContext('2d'), viewport: vp }).promise;
-          if (cur === 0) preview = src.toDataURL('image/png');
-        }
-        const t = (await worker.recognize(src)).data.text;
-        pages.push(t); text += `\n--- Page ${cur + 1} ---\n` + t;
-        if (pdf) { src.width = src.height = 0; }
-      }
-    } finally { await worker.terminate(); }
-    return { text, pages, preview, total, read };
+    const worker = await Tesseract.createWorker('fra+eng', 1, { workerPath: 'lib/worker.min.js', corePath: 'lib/core', langPath: 'lib/lang' });
+    const s = { total, read, pdf, done: 0, cancelled: false, ready: [], texts: [] };
+    let chain = Promise.resolve();
+    for (let i = 0; i < read; i++) {
+      s.texts[i] = chain = chain.then(async () => {
+        let canvas = null;
+        try {
+          if (s.cancelled) return '';
+          let src = file;
+          if (pdf) {
+            const page = await pdf.getPage(i + 1), vp = page.getViewport({ scale: 2.2 });
+            canvas = document.createElement('canvas'); canvas.width = vp.width; canvas.height = vp.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+            src = canvas;
+          }
+          return (await worker.recognize(src)).data.text;
+        } catch (e) { return ''; }
+        finally { if (canvas) canvas.width = canvas.height = 0; s.ready[i] = true; s.done++; onDone(s.done, read); }
+      });
+    }
+    chain.then(() => worker.terminate());
+    let imgUrl = null;
+    s.text = i => s.texts[i];
+    s.all = async () => (await Promise.all(s.texts)).map((t, i) => `\n--- Page ${i + 1} ---\n` + t).join('');
+    s.cancel = () => { s.cancelled = true; };
+    s.preview = async n => {
+      if (!pdf) return imgUrl || (imgUrl = URL.createObjectURL(file));
+      const page = await pdf.getPage(n), vp = page.getViewport({ scale: 1.4 });
+      const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const url = c.toDataURL('image/jpeg', 0.8); c.width = c.height = 0; return url;
+    };
+    return s;
   }
 };

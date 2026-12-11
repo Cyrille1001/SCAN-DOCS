@@ -1,5 +1,5 @@
 const $ = s => document.querySelector(s);
-let user = null, file = null, rawText = '', pages = [], records = [];
+let user = null, file = null, rawText = '', records = [];
 const h = v => String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
 const show = (id, v) => ($(id).hidden = !v);
@@ -39,68 +39,88 @@ function renderFields(values = {}) {
 }
 const readForm = () => Object.fromEntries([...$('#fields').querySelectorAll('input')].map(i => [i.dataset.k, i.value.trim()]));
 
-// ---------- Scan ----------
+// ---------- Scan : lecture en arrière-plan, saisie page par page ----------
+let session = null, idx = 0, stats = { ok: 0, skip: 0 }, uploaded = null, curText = '';
+const isMulti = () => !!session && session.read > 1 && $('#multi').checked;
+const limitNote = () => (session && session.total > session.read ? ` · limite : ${session.read} pages lues sur ${session.total} (MAX_PAGES dans config.js)` : '');
+
 async function handleFile(f) {
   if (!f) return;
   if (!OCR.accepted(f)) return say($('#status'), 'Format non accepté. Utilisez JPG, JPEG, PNG ou PDF.', true);
-  file = f; $('#btnSave').disabled = true;
-  show('#prog', true);
+  reset();                                   // annule une éventuelle lecture précédente
+  file = f; show('#prog', true); $('#prog').value = 0;
+  say($('#status'), 'Préparation de la lecture…');
   try {
-    const r = await OCR.run(f, (p, m) => { $('#prog').value = p; say($('#status'), m); });
-    rawText = r.text; pages = r.pages; $('#raw').textContent = r.text;
-    $('#preview').src = r.preview; show('#preview', true);
-    $('#multi').checked = true; show('#multiOpt', pages.length > 1);
-    fill();
-    if (r.read < r.total) say($('#status'), `Attention : seules les ${r.read} premières pages sur ${r.total} ont été lues (limite MAX_PAGES dans config.js).`, true);
-  } catch (e) { say($('#status'), 'Lecture impossible : ' + e.message, true); }
-  show('#prog', false);
+    const s = await OCR.open(f, (d, n) => { $('#prog').value = d / n; if (d === n) show('#prog', false); });
+    session = s;
+    $('#preview').src = await s.preview(1); show('#preview', true);
+    $('#multi').checked = true; show('#multiOpt', s.read > 1);
+    await refresh(true);
+  } catch (e) { say($('#status'), 'Lecture impossible : ' + e.message, true); show('#prog', false); }
 }
-const isMulti = () => pages.length > 1 && $('#multi').checked;
 
-function fill() {
-  const type = $('#docType').value, multi = isMulti();
-  show('#fields', !multi); show('#multiBox', multi);
-  if (multi) {
-    const fields = Extract.fields(type);
-    const rows = pages.map(t => Extract.run(type, t));
-    $('#multiTbl thead').innerHTML = '<tr><th>✓</th><th>Page</th>' + fields.map(f => `<th>${f.l}</th>`).join('') + '</tr>';
-    $('#multiTbl tbody').innerHTML = rows.map((d, i) => `<tr data-page="${i + 1}"><td><input type="checkbox" class="inc" ${Object.keys(d).length >= 3 ? 'checked' : ''} aria-label="Inclure la page ${i + 1}"></td><td>${i + 1}</td>`
-      + fields.map(f => `<td><input data-k="${f.k}" value="${h(d[f.k])}" class="${d[f.k] ? '' : 'vide'}"></td>`).join('') + '</tr>').join('');
-    $('#multiTbl tbody').querySelectorAll('input:not(.inc)').forEach(i => i.addEventListener('input', () => i.classList.toggle('vide', !i.value)));
-    say($('#status'), `${pages.length} pages lues, ${$('#multiTbl tbody').querySelectorAll('.inc:checked').length} document(s) reconnu(s). Décochez les pages à ignorer (couverture, page vide), corrigez, puis enregistrez.`);
-  } else {
-    const found = Extract.run(type, rawText);
-    renderFields(found);
-    say($('#status'), `${Object.keys(found).length} champ(s) sur ${Extract.fields(type).length} reconnus. Vérifiez puis enregistrez.`);
-  }
+async function refresh(restart) {
+  if (!session) return;
+  const s = session, multi = isMulti();
+  show('#wiz', multi); show('#btnSkip', multi);
+  if (multi) { if (restart) { idx = 0; stats = { ok: 0, skip: 0 }; } return showPage(); }
+  $('#btnSave').textContent = 'Enregistrer'; $('#btnSave').disabled = true;
+  say($('#status'), 'Lecture du document…');
+  const text = await s.all(); if (session !== s) return;
+  rawText = text; $('#raw').textContent = text;
+  const type = $('#docType').value, found = Extract.run(type, text);
+  renderFields(found);
+  say($('#status'), `${Object.keys(found).length} champ(s) sur ${Extract.fields(type).length} reconnus. Vérifiez puis enregistrez.` + limitNote());
   $('#btnSave').disabled = false;
 }
 
-function readMulti() {
-  return [...$('#multiTbl tbody').querySelectorAll('tr')].filter(tr => tr.querySelector('.inc').checked).map(tr => {
-    const page = +tr.dataset.page;
-    const data = Object.fromEntries([...tr.querySelectorAll('input:not(.inc)')].map(i => [i.dataset.k, i.value.trim()]));
-    return { page, data: { ...data, page: String(page) } };
-  });
+async function showPage() {
+  const my = idx, s = session, total = s.read, last = my === total - 1, type = $('#docType').value;
+  $('#btnSave').disabled = $('#btnSkip').disabled = true;
+  $('#btnSave').textContent = last ? 'Enregistrer et terminer' : 'Enregistrer et suivant';
+  $('#btnSkip').textContent = last ? 'Ignorer et terminer' : 'Passer cette page';
+  $('#wizInfo').textContent = `Page ${my + 1} sur ${total} · ${stats.ok} enregistrée(s) · ${stats.skip} ignorée(s)` + limitNote();
+  $('#wizProg').value = my / total;
+  s.preview(my + 1).then(u => { if (session === s && idx === my) $('#preview').src = u; });
+  if (!s.ready[my]) say($('#status'), `Lecture de la page ${my + 1} en cours…`);
+  const t = await s.text(my);
+  if (session !== s || idx !== my) return;
+  curText = t; $('#raw').textContent = t;
+  const found = Extract.run(type, t), n = Object.keys(found).length;
+  renderFields(found);
+  say($('#status'), n >= 3 ? `${n} champ(s) sur ${Extract.fields(type).length} reconnus. Vérifiez puis enregistrez.`
+                           : 'Peu ou pas de données lues sur cette page (couverture, page vide ?). Complétez-la ou passez à la suivante.');
+  $('#btnSave').disabled = $('#btnSkip').disabled = false;
+}
+
+function next() { if (idx + 1 < session.read) { idx++; showPage(); } else finish(); }
+function finish() {
+  const msg = `Terminé : ${stats.ok} document(s) enregistré(s), ${stats.skip} page(s) ignorée(s).`;
+  reset(); say($('#status'), msg);
 }
 
 async function save() {
   const type = $('#docType').value, multi = isMulti();
-  const sel = multi ? readMulti() : null;
-  if (multi && !sel.length) return say($('#status'), 'Aucune page cochée à enregistrer.', true);
-  $('#btnSave').disabled = true; say($('#status'), 'Enregistrement…');
+  $('#btnSave').disabled = $('#btnSkip').disabled = true; say($('#status'), 'Enregistrement…');
   try {
-    const path = file ? await DB.upload(user.id, file) : null;
-    if (multi) await DB.insertMany(sel.map(r => ({ doc_type: type, data: r.data, raw_text: pages[r.page - 1], file_path: path })));
-    else await DB.insert({ doc_type: type, data: readForm(), raw_text: rawText, file_path: path });
-    const n = multi ? sel.length : 1;
-    reset(); say($('#status'), `${n} document(s) enregistré(s).`); await loadList();
-  } catch (e) { say($('#status'), 'Échec : ' + e.message, true); $('#btnSave').disabled = false; }
+    if (file && !uploaded) uploaded = await DB.upload(user.id, file);
+    if (multi) {
+      await DB.insert({ doc_type: type, data: { ...readForm(), page: String(idx + 1) }, raw_text: curText, file_path: uploaded });
+      stats.ok++; await loadList(); next();
+    } else {
+      await DB.insert({ doc_type: type, data: readForm(), raw_text: rawText, file_path: uploaded });
+      reset(); say($('#status'), 'Document enregistré.'); await loadList();
+    }
+  } catch (e) { say($('#status'), 'Échec : ' + e.message, true); $('#btnSave').disabled = $('#btnSkip').disabled = false; }
 }
+
 function reset() {
-  file = null; rawText = ''; pages = []; $('#raw').textContent = ''; $('#file').value = '';
-  show('#preview', false); show('#multiOpt', false); show('#multiBox', false); show('#fields', true);
-  renderFields(); $('#btnSave').disabled = true; say($('#status'), '');
+  if (session) session.cancel();
+  session = null; idx = 0; stats = { ok: 0, skip: 0 }; uploaded = null; curText = ''; rawText = ''; file = null;
+  $('#raw').textContent = ''; $('#file').value = '';
+  ['#preview', '#multiOpt', '#wiz', '#btnSkip', '#prog'].forEach(i => show(i, false));
+  show('#fields', true); $('#btnSave').textContent = 'Enregistrer'; renderFields();
+  $('#btnSave').disabled = true; $('#btnSkip').disabled = false; say($('#status'), '');
 }
 
 // ---------- Liste ----------
@@ -142,8 +162,9 @@ $('#file').onchange = e => handleFile(e.target.files[0]);
   e.preventDefault(); $('#drop').classList.toggle('over', ev === 'dragover');
   if (ev === 'drop') handleFile(e.dataTransfer.files[0]);
 }));
-$('#docType').onchange = () => (rawText ? fill() : renderFields());
-$('#multi').onchange = () => rawText && fill();
+$('#docType').onchange = () => (session ? refresh(false) : renderFields());
+$('#multi').onchange = () => refresh(true);
+$('#btnSkip').onclick = () => { stats.skip++; next(); };
 $('#btnSave').onclick = save; $('#btnReset').onclick = reset;
 $('#btnCsv').onclick = exportCsv;
 

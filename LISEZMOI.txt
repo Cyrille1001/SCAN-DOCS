@@ -127,11 +127,16 @@ MISE EN LIGNE SUR GITHUB PAGES
   publique par conception. Ce sont les règles RLS du script SQL qui
   protègent les données. Ne mettez JAMAIS la clé "service_role".
 
-PDF DE PLUSIEURS PAGES
-----------------------
+PDF DE PLUSIEURS PAGES (saisie page par page)
+---------------------------------------------
 Si le PDF contient plusieurs bulletins/tickets (un par page), laissez cochée
-l'option "Une page = un document". Un tableau s'affiche avec une ligne par
-page : décochez les pages à ignorer (couverture, page vide), corrigez les
-champs en jaune, puis "Enregistrer" crée un enregistrement par page cochée.
+l'option "Une page = un document".
+1. La page 1 est lue et s'affiche avec son aperçu ; les autres pages se
+   lisent en arrière-plan pendant que vous saisissez.
+2. Vérifiez/corrigez les champs (en jaune = non trouvés).
+3. "Enregistrer et suivant" crée l'enregistrement et passe à la page
+   suivante ; "Passer cette page" l'ignore (couverture, page vide).
+4. À la dernière page, "Enregistrer et terminer" affiche le bilan.
+"Effacer" interrompt la saisie (les pages déjà enregistrées sont conservées).
 Décochez l'option pour traiter tout le PDF comme un seul document.
-Le bouton "Voir" ouvre le PDF directement à la bonne page.
+Le bouton "Voir" de la liste ouvre le PDF directement à la bonne page.
