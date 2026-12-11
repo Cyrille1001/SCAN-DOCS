@@ -1,4 +1,4 @@
-if (typeof pdfjsLib !== 'undefined') pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js?v=10';
+if (typeof pdfjsLib !== 'undefined') pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js?v=11';
 const MAX_PAGES = (typeof CONFIG !== 'undefined' && CONFIG.MAX_PAGES) || 50;
 
 const OCR = {
@@ -15,6 +15,8 @@ const OCR = {
     }
     const read = Math.min(total, MAX_PAGES);
     const worker = await Tesseract.createWorker('fra+eng', 1, { workerPath: 'lib/worker.min.js', corePath: 'lib/core', langPath: 'lib/lang' });
+    // Mode 6 (bloc de texte, lignes conservées) + espaces conservés : les colonnes des bulletins restent lisibles
+    await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
     const s = { total, read, pdf, done: 0, cancelled: false, ready: [], texts: [] };
     let chain = Promise.resolve();
     for (let i = 0; i < read; i++) {
@@ -24,7 +26,7 @@ const OCR = {
           if (s.cancelled) return '';
           let src = file;
           if (pdf) {
-            const page = await pdf.getPage(i + 1), vp = page.getViewport({ scale: 2.2 });
+            const page = await pdf.getPage(i + 1), vp = page.getViewport({ scale: 3 });
             canvas = document.createElement('canvas'); canvas.width = vp.width; canvas.height = vp.height;
             await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
             src = canvas;

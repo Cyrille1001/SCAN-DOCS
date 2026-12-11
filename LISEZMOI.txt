@@ -140,3 +140,25 @@ l'option "Une page = un document".
 "Effacer" interrompt la saisie (les pages déjà enregistrées sont conservées).
 Décochez l'option pour traiter tout le PDF comme un seul document.
 Le bouton "Voir" de la liste ouvre le PDF directement à la bonne page.
+
+
+NOUVEAUTÉS DE LA VERSION 11
+---------------------------
+1. Lecture réglée sur vos documents réels (bulletins SITAPA / SNCI et
+   tickets SICOSAP). Le type de document est détecté automatiquement
+   (choix "Détection automatique", utile pour un PDF qui mélange les deux).
+   Lecture en résolution plus élevée : un peu plus lente, plus précise.
+   Le poids net payé est contrôlé par le calcul : net livré - réfaction.
+   Certification = texte sous "Achat" (bulletins) ou "Certifié" (tickets).
+2. Alerte doublon : un message rouge apparaît si le N° de connaissement
+   est déjà enregistré (même sur une autre page ou un autre fichier).
+3. "← Précédent" revient à la page précédente ; une page déjà enregistrée
+   se corrige avec "Mettre à jour". Dans la liste, "Modifier" ouvre une
+   fenêtre pour corriger n'importe quel enregistrement.
+4. Contrôles de cohérence : date invalide, poids payé supérieur au poids
+   livré, écart anormal, poids moyen par sac improbable, champs vides,
+   format de connaissement. Les erreurs demandent une confirmation avant
+   l'enregistrement ; vous restez libre de passer outre.
+5. Export Excel (.xlsx) mis en forme : en-têtes, filtres, nombres et dates
+   réels, ligne de total. Le CSV reste disponible.
+Aucun changement n'est nécessaire dans Supabase.

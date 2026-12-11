@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCAN-DATA</title>
 <script>window.__echecs=[];window.__erreurs=[];addEventListener("error",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("src"))__echecs.push(t.getAttribute("src"));else if(e.filename)__erreurs.push(e.filename.split("?")[0].split("/").slice(-2).join("/")+" ligne "+e.lineno+" : "+e.message)},true);</script>
-<link rel="stylesheet" href="css/style.css?v=10">
+<link rel="stylesheet" href="css/style.css?v=11">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v10</small></span></div>
+  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v11</small></span></div>
   <div id="userbox" hidden><span id="useremail"></span><button id="btnOut" class="ghost">Se déconnecter</button></div>
 </header>
 
@@ -32,7 +32,8 @@
       <div class="card">
         <label>Type de document
           <select id="docType">
-            <option value="bulletin_sitapa">Bulletin de pesée SITAPA</option>
+            <option value="auto">Détection automatique</option>
+            <option value="bulletin_sitapa">Bulletin de pesée (SITAPA / SNCI)</option>
             <option value="ticket_sicosap">Ticket de pesée SICOSAP</option>
           </select>
         </label>
@@ -50,29 +51,38 @@
       <div class="card">
         <h2>Données lues</h2>
         <p class="hint">Les champs vides n’ont pas été trouvés : complétez-les avant d’enregistrer.</p>
-        <div id="wiz" hidden><p id="wizInfo" class="wizinfo"></p><progress id="wizProg" max="1" value="0"></progress></div>
+        <div id="wiz" hidden><p id="wizInfo" class="wizinfo"></p><p id="wizType" class="hint"></p><progress id="wizProg" max="1" value="0"></progress></div>
         <div id="fields" class="fields"></div>
+        <ul id="alerts" class="alerts" aria-live="polite"></ul>
         
-        <div class="row"><button id="btnSave" disabled>Enregistrer</button><button id="btnSkip" class="ghost" hidden>Passer cette page</button><button id="btnReset" class="ghost">Effacer</button></div>
+        <div class="row"><button id="btnSave" disabled>Enregistrer</button><button id="btnPrev" class="ghost" hidden>← Précédent</button><button id="btnSkip" class="ghost" hidden>Passer cette page</button><button id="btnReset" class="ghost">Effacer</button></div>
         <details><summary>Texte brut lu par l’OCR</summary><pre id="raw"></pre></details>
       </div>
     </div>
 
     <div class="card">
-      <div class="row between"><h2>Documents enregistrés</h2><button id="btnCsv" class="ghost">Exporter en CSV</button></div>
+      <div class="row between"><h2>Documents enregistrés</h2><span><button id="btnXlsx">Exporter en Excel</button> <button id="btnCsv" class="ghost">CSV</button></span></div>
       <div class="scroll"><table id="list"><thead><tr><th>Date CNT</th><th>Type</th><th>Page</th><th>Connaissement</th><th>Fournisseur</th><th>Poids net payé</th><th></th></tr></thead><tbody></tbody></table></div>
       <p id="empty" class="hint" hidden>Aucun document enregistré. Importez un scan pour commencer.</p>
     </div>
   </section>
 </main>
 
-<script src="lib/supabase.js?v=10"></script>
-<script src="lib/pdf.min.js?v=10"></script>
-<script src="lib/tesseract.min.js?v=10"></script>
-<script src="js/config.js?v=10"></script>
-<script src="js/supabase.js?v=10"></script>
-<script src="js/extraction.js?v=10"></script>
-<script src="js/ocr.js?v=10"></script>
-<script src="js/app.js?v=10"></script>
+<dialog id="dlg">
+  <h2>Modifier le document</h2>
+  <div id="dlgFields" class="fields"></div>
+  <ul id="dlgAlerts" class="alerts" aria-live="polite"></ul>
+  <div class="row"><button id="dlgSave">Enregistrer</button><button id="dlgCancel" class="ghost">Annuler</button></div>
+</dialog>
+
+<script src="lib/supabase.js?v=11"></script>
+<script src="lib/pdf.min.js?v=11"></script>
+<script src="lib/exceljs.min.js?v=11"></script>
+<script src="lib/tesseract.min.js?v=11"></script>
+<script src="js/config.js?v=11"></script>
+<script src="js/supabase.js?v=11"></script>
+<script src="js/extraction.js?v=11"></script>
+<script src="js/ocr.js?v=11"></script>
+<script src="js/app.js?v=11"></script>
 </body>
 </html>

@@ -37,3 +37,9 @@ label.chk input,#multiTbl input[type=checkbox]{display:inline-block;width:auto;m
 #multiTbl input:not([type=checkbox]){min-width:120px;margin:0;padding:5px 6px;font-size:13px}
 #multiTbl th{font-size:12px}
 .wizinfo{font-weight:600;margin:0 0 6px}#wiz progress{margin:0 0 14px}
+
+.alerts{list-style:none;padding:0;margin:8px 0}
+.alerts li{padding:6px 10px;margin:4px 0;border-left:4px solid var(--warnb);background:var(--warn);border-radius:4px;font-size:14px}
+.alerts li.err{border-left-color:var(--err);background:var(--bg);color:var(--err);font-weight:600}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:min(680px,92vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}

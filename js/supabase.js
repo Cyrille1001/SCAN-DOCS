@@ -34,6 +34,7 @@ const DB = (() => {
     async signedUrl(path) { return chk(await sb.storage.from(BUCKET).createSignedUrl(path, 300)).signedUrl; },
     async insert(rec) { return chk(await sb.from('scans').insert(rec).select().single()); },
     async insertMany(recs) { return chk(await sb.from('scans').insert(recs).select()); },
+    async update(id, patch) { return chk(await sb.from('scans').update(patch).eq('id', id).select().single()); },
     async list() { return chk(await sb.from('scans').select('*').order('created_at', { ascending: false })); },
     async remove(rec, deleteFile = true) {
       if (rec.file_path && deleteFile) await sb.storage.from(BUCKET).remove([rec.file_path]);
