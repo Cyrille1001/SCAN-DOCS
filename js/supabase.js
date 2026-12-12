@@ -35,7 +35,14 @@ const DB = (() => {
     async insert(rec) { return chk(await sb.from('scans').insert(rec).select().single()); },
     async insertMany(recs) { return chk(await sb.from('scans').insert(recs).select()); },
     async update(id, patch) { return chk(await sb.from('scans').update(patch).eq('id', id).select().single()); },
-    async list() { return chk(await sb.from('scans').select('*').order('created_at', { ascending: false })); },
+    // Lecture par blocs de 1000 (limite de Supabase) ; le texte brut OCR n'est pas chargé pour alléger
+    async list() {
+      const out = [];
+      for (let from = 0; ; from += 1000) {
+        const part = chk(await sb.from('scans').select('id,created_at,doc_type,data,file_path').order('created_at', { ascending: false }).range(from, from + 999));
+        out.push(...part); if (part.length < 1000) return out;
+      }
+    },
     async remove(rec, deleteFile = true) {
       if (rec.file_path && deleteFile) await sb.storage.from(BUCKET).remove([rec.file_path]);
       chk(await sb.from('scans').delete().eq('id', rec.id));

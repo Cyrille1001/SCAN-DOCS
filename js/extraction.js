@@ -3,15 +3,20 @@
 const SEP = '[ \\t]*[:.|&\\-~]*[ \\t|]*';
 const FIN = '(?=[ \\t]{2,}|[ \\t]*[|>\\]\\[;…]|[ \\t]*$)';
 const NUM = '(\\d{1,3}(?:[ \\u00a0.]\\d{3})+|\\d+)(?:[,.]\\d{1,2})?';
-const DATE_RE = '(\\d{1,2})\\s*[\\/.\\-]\\s*(\\d{1,2})\\s*[\\/.\\-]\\s*(\\d{4})';
+// Caractères que l'OCR confond avec des chiffres (O→0, I/l/|/!→1, S→5, B→8) ; corrigés dans les nombres, dates et N° de connaissement
+const CH = '[\\dOoQIl|!SsBb]';
+let corrige = false;   // vrai si une correction a eu lieu pendant la lecture du champ en cours
+const fixDigits = s => { const r = String(s).replace(/[OoQq]/g, '0').replace(/[Il|!]/g, '1').replace(/[Ss]/g, '5').replace(/[Bb]/g, '8'); if (r !== s) corrige = true; return r; };
+const DATE_RE = '([\\dOoIl]{1,2})\\s*[\\/.\\-]\\s*([\\dOoIl]{1,2})\\s*[\\/.\\-]\\s*([\\dOoIl]{4})';
+const dateDe = m => (m ? fixDigits(m[1]).padStart(2, '0') + '/' + fixDigits(m[2]).padStart(2, '0') + '/' + fixDigits(m[3]) : '');
 
 const nettoie = s => (s || '').replace(/[À]/g, 'A').replace(/\s+/g, ' ').replace(/^[\s|:.\-_>~\]\[&]+|[\s|:.\-_>~\]\[&]+$/g, '').trim();
 const texte = (label, flags = 'im') => t => { const m = t.match(new RegExp('(?:' + label + ')' + SEP + '([^\\n]{2,60}?)' + FIN, flags)); return m ? nettoie(m[1]) : ''; };
-const NUMP = '(\\d{1,3}(?:[ \\u00a0.]\\d{3})+|\\d{4,6})';   // poids en kg
+const NUMP = '(\\d' + CH + '{0,2}(?:[ \\u00a0.]' + CH + '{3})+|\\d' + CH + '{3,5})';   // poids en kg
 const PARASITE = '(?:[^\\d\\n]|\\b\\d{1,2}\\b){0,40}?';      // signes ou chiffres isolés mal lus entre le libellé et la valeur
-const chiffres = m => m ? m[1].replace(/\D/g, '').replace(/^0+(?=\d)/, '') : '';
+const chiffres = m => m ? fixDigits(m[1]).replace(/\D/g, '').replace(/^0+(?=\d)/, '') : '';
 const poids = label => t => chiffres(t.match(new RegExp('(?:' + label + ')' + PARASITE + NUMP, 'i')));
-const entier = label => t => chiffres(t.match(new RegExp('(?:' + label + ')' + PARASITE + '(\\d{2,4})\\b', 'i')));
+const entier = label => t => chiffres(t.match(new RegExp('(?:' + label + ')' + PARASITE + '(\\d' + CH + '{1,3})\\b', 'i')));
 const sansParasites = f => t => f(t).replace(/(\s+(\S{1,2}|\S*\d\S*))+$/, '');
 const premier = (...fns) => t => { for (const f of fns) { const v = f(t); if (v) return v; } return ''; };
 
@@ -20,13 +25,15 @@ const plaque = t => {
   let v = texte('tracteur')(t).replace(/[!|]/g, '1').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   if (v.length < 5) return v;
   const c = { O: '0', D: '0', Q: '0', I: '1', L: '1' };
-  return v.slice(0, -2) + v.slice(-2).replace(/./g, ch => c[ch] || ch);
+  const fin = v.slice(-2).replace(/./g, ch => c[ch] || ch); if (fin !== v.slice(-2)) corrige = true;
+  return v.slice(0, -2) + fin;
 };
 // Date au format jj/mm/aaaa
-const date = (label) => t => { const m = t.match(new RegExp('(?:' + label + ')[^\\d\\n]{0,12}' + DATE_RE, 'i')); return m ? m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0') + '/' + m[3] : ''; };
+const date = (label) => t => { const m = t.match(new RegExp('(?:' + label + ')[^\\d\\n]{0,12}' + DATE_RE, 'i')); return dateDe(m); };
 // N° de connaissement : par libellé, sinon par forme (SC111008-2026-2-14)
 const connaissement = t => {
-  let m = t.match(/\b([A-Z]{2}\d{6}-\d{4}-\d{1,2}-\d{1,3})\b/); if (m) return m[1];
+  let m = t.match(/\b([S5]C[\dOoIl]{6}-[\dOoIl]{4}-[\dOoIl]{1,2}-[\dOoIl]{1,3}|[A-Z]{2}\d{6}-\d{4}-\d{1,2}-\d{1,3})\b/);
+  if (m) return m[1].replace(/^5C/, () => { corrige = true; return 'SC'; }).replace(/[OoIl]/g, ch => fixDigits(ch));
   m = t.match(/Connaissement\s*(?:n[°o])?\s*[:.]?\s*(?!N[°o]\b)([A-Z]{1,3}\d[\w\-]{5,})/i); return m ? m[1].toUpperCase() : '';
 };
 // Certification = texte sous « Achat » (ex. HERSHEY RAINFOREST, CACAO Certifié)
@@ -46,7 +53,7 @@ const payeSecours = (livre, ref) => t => { const a = +livre(t), r = +ref(t); ret
 
 const NET_LIVRE_B = poids('Net\\s*Livr\\S{0,2}');
 const NET_LIVRE_T = poids('Net\\s*Produit');
-const REFACTION = t => chiffres(t.match(/R[ée\S]faction(?!\s*\/)[^\d\n]{0,40}(\d{1,3}(?:[ .]\d{3})+|\d{2,6})/i));
+const REFACTION = t => chiffres(t.match(new RegExp('R[ée\\S]faction(?!\\s*\\/)[^\\d\\n]{0,40}(\\d' + CH + '{0,2}(?:[ .]' + CH + '{3})+|\\d' + CH + '{1,5})', 'i')));
 
 const SAC_ACC = entier('Sacs\\s*accept\\S{0,3}'), SAC_DEC = entier('Sacs\\s*D[ée]charg\\S{0,3}'), SAC_BON = entier('Sacs?\\s*Bons');
 const vote = (...fns) => t => {
@@ -57,7 +64,7 @@ const vote = (...fns) => t => {
 const SACS_B = vote(SAC_ACC, SAC_DEC), SACS_T = vote(SAC_ACC, SAC_DEC, SAC_BON);
 
 const CHAMPS_BULLETIN = [
-  { k: 'date_cnt', l: 'Date CNT', get: premier(date('(?:Cnt|ent)\\.?'), date('Date\\s*pes[ée]e'), t => { const m = t.match(new RegExp(DATE_RE)); return m ? m[0] : ''; }) },
+  { k: 'date_cnt', l: 'Date CNT', get: premier(date('(?:Cnt|ent)\\.?'), date('Date\\s*pes[ée]e'), t => dateDe(t.match(new RegExp(DATE_RE)))) },
   { k: 'connaissement', l: 'Connaissement', get: connaissement },
   { k: 'fournisseur', l: 'Fournisseur', get: texte('(?<!Visa\\s*)[A-Za-zéè]{0,6}isseur') },
   { k: 'n_tracteur', l: 'N° tracteur', get: plaque },
@@ -70,7 +77,7 @@ const CHAMPS_BULLETIN = [
   { k: 'proprietaire', l: 'Propriétaire', get: texte('Propri[ée]taire') }
 ];
 const CHAMPS_TICKET = [
-  { k: 'date_cnt', l: 'Date CNT', get: premier(date('\\bDate\\b'), t => { const m = t.match(new RegExp(DATE_RE)); return m ? m[0] : ''; }) },
+  { k: 'date_cnt', l: 'Date CNT', get: premier(date('\\bDate\\b'), t => dateDe(t.match(new RegExp(DATE_RE)))) },
   { k: 'connaissement', l: 'Connaissement', get: connaissement },
   { k: 'fournisseur', l: 'Fournisseur', get: premier(texte("Centre\\s*d.?\\s*achat"), texte('Livreur\\s*\\/?\\s*Coop\\S*')) },
   { k: 'n_tracteur', l: 'N° tracteur', get: plaque },
@@ -87,6 +94,10 @@ const TYPE_LABEL = { bulletin_sitapa: 'Bulletin SITAPA/SNCI', ticket_sicosap: 'T
 
 const Extract = {
   fields: type => FIELDS[type],
+  // Nombre de mots-clés attendus retrouvés : faible = page illisible (souvent tournée)
+  score(text) { return ['BULLETIN', 'TICKET', 'PESEE', 'Poids', 'Connaissement', 'Fournisseur', 'Propri', 'Transporteur', 'Origine', 'Sacs', 'tracteur', 'Analyse'].filter(k => new RegExp(k, 'i').test(text)).length; },
+  // Nombre de champs retrouvés (0 si le type de document n'est pas reconnu) : sert à juger la qualité d'une lecture
+  qualite(text) { const t = this.detect(text); return t ? Object.keys(this.run(t, text)).length : 0; },
   // Reconnaît le type de document d'après son texte
   detect(text) {
     if (/TICKET\s+DE\s+PES|SICOSAP|BULLETIN\s+D.?ENTR/i.test(text)) return 'ticket_sicosap';
@@ -95,8 +106,10 @@ const Extract = {
   },
   run(type, text) {
     const out = {};
-    for (const f of FIELDS[type]) { let v = ''; try { v = f.get(text); } catch (e) { /* champ ignoré */ } if (v) out[f.k] = v; }
-    const notes = [], L = +out.poids_net_livre, ref = +REFACTION(text), P = +out.poids_net_paye;
+    const notes = [], fixes = [];
+    for (const f of FIELDS[type]) { let v = ''; corrige = false; try { v = f.get(text); } catch (e) { /* champ ignoré */ } if (v) { out[f.k] = v; if (corrige) fixes.push(f.l); } }
+    if (fixes.length) notes.push('Caractères mal lus corrigés automatiquement (O→0, l→1…) : ' + fixes.join(', '));
+    const L = +out.poids_net_livre, ref = +REFACTION(text), P = +out.poids_net_paye;
     // Contrôle arithmétique : net payé = net livré − réfaction
     if (L && ref && ref < L * 0.1) {
       const calc = L - ref;

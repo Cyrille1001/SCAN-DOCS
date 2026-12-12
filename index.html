@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SCAN-DATA</title>
 <script>window.__echecs=[];window.__erreurs=[];addEventListener("error",function(e){var t=e.target;if(t&&t.getAttribute&&t.getAttribute("src"))__echecs.push(t.getAttribute("src"));else if(e.filename)__erreurs.push(e.filename.split("?")[0].split("/").slice(-2).join("/")+" ligne "+e.lineno+" : "+e.message)},true);</script>
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=13">
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v11</small></span></div>
+  <div class="brand"><img src="assets/logo.png" alt="" width="32" height="32"><span>SCAN-DATA <small style="font-weight:400;opacity:.6">v13</small></span></div>
   <div id="userbox" hidden><span id="useremail"></span><button id="btnOut" class="ghost">Se déconnecter</button></div>
 </header>
 
@@ -28,13 +28,26 @@
   </section>
 
   <section id="app" hidden>
-    <div class="grid">
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-tab="saisie" class="on" aria-selected="true">Saisie</button>
+      <button role="tab" data-tab="docs" aria-selected="false">Documents</button>
+      <button role="tab" data-tab="stats" aria-selected="false">Tableau de bord</button>
+    </nav>
+
+    <div class="grid" id="tabSaisie">
       <div class="card">
         <label>Type de document
           <select id="docType">
             <option value="auto">Détection automatique</option>
             <option value="bulletin_sitapa">Bulletin de pesée (SITAPA / SNCI)</option>
             <option value="ticket_sicosap">Ticket de pesée SICOSAP</option>
+          </select>
+        </label>
+        <label>Amélioration de l’image avant lecture
+          <select id="enh">
+            <option value="auto">Automatique (recommandé)</option>
+            <option value="bw">Noir et blanc renforcé (scans pâles)</option>
+            <option value="off">Aucune</option>
           </select>
         </label>
         <label id="multiOpt" class="chk" hidden><input type="checkbox" id="multi" checked> Une page = un document (saisie page par page)</label>
@@ -45,7 +58,17 @@
         </div>
         <progress id="prog" max="1" value="0" hidden></progress>
         <p id="status" class="msg" role="status"></p>
-        <img id="preview" alt="Aperçu du document" hidden>
+        <div id="pv" hidden>
+          <div class="pvbar" role="toolbar" aria-label="Aperçu du document">
+            <button id="rotL" class="ghost" title="Pivoter à gauche" aria-label="Pivoter à gauche">⟲</button>
+            <button id="rotR" class="ghost" title="Pivoter à droite" aria-label="Pivoter à droite">⟳</button>
+            <button id="zoomOut" class="ghost" title="Zoom arrière" aria-label="Zoom arrière">−</button>
+            <button id="zoomVal" class="ghost" title="Revenir à 100 %">100 %</button>
+            <button id="zoomIn" class="ghost" title="Zoom avant" aria-label="Zoom avant">+</button>
+            <button id="reread" class="ghost" title="Relire cette page">Relire</button>
+          </div>
+          <div class="pvbox" id="pvbox"><img id="preview" alt="Aperçu du document"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -60,10 +83,45 @@
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="tabDocs" hidden>
       <div class="row between"><h2>Documents enregistrés</h2><span><button id="btnXlsx">Exporter en Excel</button> <button id="btnCsv" class="ghost">CSV</button></span></div>
-      <div class="scroll"><table id="list"><thead><tr><th>Date CNT</th><th>Type</th><th>Page</th><th>Connaissement</th><th>Fournisseur</th><th>Poids net payé</th><th></th></tr></thead><tbody></tbody></table></div>
+      <div class="filters">
+        <label>Recherche<input id="fQ" type="search" placeholder="Connaissement, fournisseur, tracteur…"></label>
+        <label>Du (date CNT)<input id="fDu" type="date"></label>
+        <label>Au<input id="fAu" type="date"></label>
+        <label>Fournisseur<select id="fFour"></select></label>
+        <label>Certification<select id="fCert"></select></label>
+        <label>Type<select id="fType"><option value="">Tous</option><option value="bulletin_sitapa">Bulletin SITAPA/SNCI</option><option value="ticket_sicosap">Ticket SICOSAP</option></select></label>
+      </div>
+      <div class="row"><button id="pMois" class="ghost">Ce mois</button><button id="pMoisPrec" class="ghost">Mois dernier</button><button id="pCampagne" class="ghost">Campagne en cours</button><button id="fReset" class="ghost">Tout afficher</button></div>
+      <p id="totaux" class="totaux" aria-live="polite"></p>
+      <p id="docMsg" class="msg" role="status"></p>
+      <div class="scroll"><table id="list"><thead><tr>
+        <th data-tri="date"><button class="thbtn">Date CNT</button></th><th data-tri="type"><button class="thbtn">Type</button></th><th>Page</th>
+        <th data-tri="connaissement"><button class="thbtn">Connaissement</button></th><th data-tri="fournisseur"><button class="thbtn">Fournisseur</button></th>
+        <th data-tri="certification"><button class="thbtn">Certification</button></th>
+        <th data-tri="sacs" class="num"><button class="thbtn">Sacs</button></th><th data-tri="livre" class="num"><button class="thbtn">Net livré (kg)</button></th><th data-tri="paye" class="num"><button class="thbtn">Net payé (kg)</button></th><th></th>
+      </tr></thead><tbody></tbody></table></div>
       <p id="empty" class="hint" hidden>Aucun document enregistré. Importez un scan pour commencer.</p>
+      <p id="noResult" class="hint" hidden>Aucun document ne correspond aux filtres.</p>
+      <p><button id="more" class="ghost" hidden></button></p>
+    </div>
+
+    <div id="tabStats" hidden>
+      <div class="card">
+        <div class="row between"><h2>Tableau de bord</h2><button id="btnSynth" class="ghost">Exporter la synthèse (Excel)</button></div>
+        <div class="filters stats">
+          <label>Du (date CNT)<input id="sDu" type="date"></label>
+          <label>Au<input id="sAu" type="date"></label>
+          <label>Regrouper par<select id="sGran"><option value="mois">Mois</option><option value="semaine">Semaine</option><option value="jour">Jour</option></select></label>
+        </div>
+        <div class="row"><button id="sMois" class="ghost">Ce mois</button><button id="sMoisPrec" class="ghost">Mois dernier</button><button id="sCampagne" class="ghost">Campagne en cours</button><button id="sTout" class="ghost">Tout</button></div>
+        <div id="kpis" class="kpis"></div>
+        <p id="statsNote" class="hint"></p><p id="statsMsg" class="msg" role="status"></p>
+      </div>
+      <div class="card"><h3>Par période</h3><div id="chart" class="scroll"></div><div class="scroll"><table id="tPeriode"></table></div></div>
+      <div class="card"><h3>Par fournisseur</h3><div class="scroll"><table id="tFour"></table></div></div>
+      <div class="card"><h3>Par certification</h3><div class="scroll"><table id="tCert"></table></div></div>
     </div>
   </section>
 </main>
@@ -75,14 +133,16 @@
   <div class="row"><button id="dlgSave">Enregistrer</button><button id="dlgCancel" class="ghost">Annuler</button></div>
 </dialog>
 
-<script src="lib/supabase.js?v=11"></script>
-<script src="lib/pdf.min.js?v=11"></script>
-<script src="lib/exceljs.min.js?v=11"></script>
-<script src="lib/tesseract.min.js?v=11"></script>
-<script src="js/config.js?v=11"></script>
-<script src="js/supabase.js?v=11"></script>
-<script src="js/extraction.js?v=11"></script>
-<script src="js/ocr.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="lib/supabase.js?v=13"></script>
+<script src="lib/pdf.min.js?v=13"></script>
+<script src="lib/exceljs.min.js?v=13"></script>
+<script src="lib/tesseract.min.js?v=13"></script>
+<script src="js/config.js?v=13"></script>
+<script src="js/supabase.js?v=13"></script>
+<script src="js/extraction.js?v=13"></script>
+<script src="js/image.js?v=13"></script>
+<script src="js/ocr.js?v=13"></script>
+<script src="js/stats.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>

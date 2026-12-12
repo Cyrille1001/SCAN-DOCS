@@ -162,3 +162,66 @@ NOUVEAUTÉS DE LA VERSION 11
 5. Export Excel (.xlsx) mis en forme : en-têtes, filtres, nombres et dates
    réels, ligne de total. Le CSV reste disponible.
 Aucun changement n'est nécessaire dans Supabase.
+
+
+NOUVEAUTÉS DE LA VERSION 12 (MEILLEURE LECTURE DES SCANS)
+---------------------------------------------------------
+1. Aperçu pivotable et zoomable. Boutons ⟲ ⟳ (pivoter), − + (zoom), "100 %"
+   (revenir à la taille normale) et "Relire". Après un pivotement, la page
+   est relue automatiquement. Ctrl + molette = zoom ; l'image se déplace
+   avec l'ascenseur. Une page retournée (180°) ou couchée (90°/270°) est
+   aussi redressée toute seule, et signalée dans les remarques.
+2. Amélioration automatique de l'image avant lecture (liste "Amélioration
+   de l'image"). "Automatique" : la page est d'abord lue normalement avec un
+   redressement des scans de travers ; si le résultat est incomplet (photo
+   sombre, ombrée, pâle), une seconde lecture est faite avec éclairage
+   uniformisé et contraste renforcé, et la meilleure est gardée.
+   "Noir et blanc renforcé" : pour les scans très pâles. "Aucune" : lecture
+   brute. Changer le réglage relit la page affichée.
+3. Autocomplétion. Les champs Fournisseur, Transporteur, Origine,
+   Certification et Propriétaire proposent les valeurs déjà saisies (les plus
+   fréquentes d'abord). Une valeur lue qui ne diffère que par la casse ou les
+   espaces prend la graphie déjà utilisée ; si elle diffère d'un seul
+   caractère (ex. "SCOOPSZAP"), elle est remplacée et une remarque vous
+   l'indique pour vérification.
+4. Corrections automatiques des confusions de l'OCR dans les nombres, dates,
+   N° de connaissement et plaques : O→0, l ou I→1, S→5, B→8. Une remarque
+   liste les champs corrigés.
+Les images sont traitées dans le navigateur : rien n'est envoyé ailleurs.
+Aucun changement n'est nécessaire dans Supabase.
+
+
+NOUVEAUTÉS DE LA VERSION 13 (ANALYSE)
+-------------------------------------
+L'application a maintenant 3 onglets : Saisie, Documents, Tableau de bord.
+
+ONGLET DOCUMENTS (liste, recherche et filtres)
+- Recherche libre (connaissement, fournisseur, tracteur, origine,
+  certification, propriétaire, date...) : plusieurs mots = tous doivent
+  être trouvés ; accents, majuscules, espaces et tirets sont ignorés.
+- Filtres : période (date CNT "du" / "au"), fournisseur, certification,
+  type de document. Boutons : Ce mois, Mois dernier, Campagne en cours
+  (du 1er octobre au 30 septembre), Tout afficher.
+- Ligne de totaux mise à jour en direct : nombre de documents, sacs,
+  net livré, net payé (en kg et en tonnes), réfaction (kg et %).
+- Un clic sur un titre de colonne trie la liste (second clic = ordre
+  inverse). La liste affiche 200 lignes à la fois ("Afficher plus").
+- "Exporter en Excel" et "CSV" exportent exactement la sélection affichée.
+
+ONGLET TABLEAU DE BORD
+- Période au choix (mêmes boutons) et regroupement par mois, semaine ou jour.
+- Indicateurs : documents, sacs, net livré, net payé, réfaction, poids moyen
+  par sac.
+- Graphique du net payé par période (en tonnes) et trois tableaux :
+  par période, par fournisseur, par certification (documents, sacs, net
+  livré, net payé, réfaction, part du net payé, total).
+- Les fournisseurs écrits différemment ("SCOOPS 2 A P", "scoops-2ap")
+  sont regroupés ensemble.
+- Le bouton "Voir" d'une ligne ouvre la liste filtrée sur ce fournisseur,
+  cette certification ou cette période.
+- "Exporter la synthèse (Excel)" : fichier à 4 feuilles (Résumé, Par
+  période, Par fournisseur, Par certification) avec totaux en formules.
+- Les documents sans date CNT ne sont pas comptés dans les périodes, et
+  ceux sans poids net payé ne comptent pas dans ce poids ; une note
+  l'indique sous les indicateurs.
+Aucun changement n'est nécessaire dans Supabase.
